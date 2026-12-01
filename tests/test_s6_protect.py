@@ -51,7 +51,11 @@ def pdf_locked(p: Path) -> bool:
     if not r.is_encrypted or r.decrypt("wrong password") != 0:
         return False
     r = PdfReader(str(p))
-    return r.decrypt(PW) != 0 and r._encryption is not None and r._encryption.V == 5
+    if r.decrypt(PW) == 0:
+        return False
+    enc = r.trailer["/Encrypt"].get_object()   # the file's own encryption dictionary (no pypdf private fields)
+    cf = enc.get("/CF", {}).get("/StdCF", {})
+    return enc.get("/V") == 5 and enc.get("/R") == 6 and cf.get("/CFM") == "/AESV3"   # AES-256
 
 
 def zip_reads(p: Path) -> dict:
